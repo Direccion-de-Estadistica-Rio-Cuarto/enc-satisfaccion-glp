@@ -9,6 +9,10 @@
 
 const { meta: META, escalas: ESCALAS, bloques: BLOQUES } = window.ENCUESTA;
 
+/* Cierre de la encuesta: en true se muestran las preguntas como referencia, sin poder
+   responderlas, y no se envía nada. Para reabrirla, volver a false. */
+const ENCUESTA_CERRADA = true;
+
 const MAX_OTRO = 250;
 const MIN_CARACTERES = 10;
 const MIN_PALABRAS = 3;
@@ -25,6 +29,10 @@ let idRespuesta = null;       // Se conserva entre reintentos para no duplicar.
 
 function iniciar() {
   try {
+    if (ENCUESTA_CERRADA) {
+      mostrarEncuestaCerrada();
+      return;
+    }
     pintarPestanas();
     pintarBloques();
     conectarEventos();
@@ -34,6 +42,32 @@ function iniciar() {
   } catch (error) {
     mostrarError(error.message);
   }
+}
+
+/* Encuesta cerrada: todos los bloques y preguntas (también las condicionales)
+   a la vista, con los controles deshabilitados. No se conectan eventos de envío. */
+function mostrarEncuestaCerrada() {
+  pintarBloques();
+  document.getElementById('aviso-encuesta-cerrada').hidden = false;
+  ['boton-vista', 'boton-anterior', 'boton-siguiente'].forEach(function (id) {
+    document.getElementById(id).hidden = true;
+  });
+  document.querySelector('.barra-progreso-sticky').hidden = true;
+
+  Object.keys(tarjetas).forEach(function (codigo) {
+    const r = tarjetas[codigo];
+    r.tarjeta.hidden = false;
+    if (r.cajaPorque) { r.cajaPorque.hidden = false; }
+  });
+
+  const formulario = document.getElementById('formulario-encuesta');
+  formulario.classList.add('encuesta-cerrada');
+  formulario.setAttribute('aria-disabled', 'true');
+  formulario.querySelectorAll('button, input, textarea, select').forEach(function (el) { el.disabled = true; });
+  formulario.addEventListener('submit', function (e) { e.preventDefault(); });
+
+  const boton = document.getElementById('boton-enviar');
+  boton.replaceChildren(icono('lock'), crear('span', '', 'Encuesta cerrada'));
 }
 
 /* --- Ayudantes --------------------------------------------------------- */
@@ -599,7 +633,7 @@ function mostrarFalloEnvio(mensaje) {
 
 async function enviarEncuesta(evento) {
   evento.preventDefault();
-  if (enviada) { return; }
+  if (enviada || ENCUESTA_CERRADA) { return; }
   document.getElementById('error-envio').hidden = true;
 
   for (const b of BLOQUES) {

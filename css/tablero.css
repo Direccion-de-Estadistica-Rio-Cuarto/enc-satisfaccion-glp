@@ -535,3 +535,13 @@
 @media (prefers-reduced-motion: reduce) {
   .progreso-relleno { transition: none; }
 }
+
+/* --- Encuesta cerrada: preguntas visibles, sin interacción ------------- */
+.encuesta-cerrada :is(button, input, textarea, select, label) {
+  pointer-events: none;
+  cursor: default;
+}
+
+.encuesta-cerrada :is(.opt-btn, .likert-btn, .enps-btn, .form-input, .form-textarea):disabled {
+  opacity: 1;
+}
